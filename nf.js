@@ -10,7 +10,7 @@ var fs      = require('fs');
 var colors  = require('./lib/colors');
 var quote   = require('shell-quote').quote;
 
-var program = require('commander');
+var program = require('commander').program;
 var display = require('./lib/console').Console;
 
 var nf = require('./package.json');
@@ -52,6 +52,7 @@ process.once('SIGINT', function() {
   emitter.emit('killall', 'SIGINT');
 });
 
+// Kill All Child Processes on SIGTERM
 process.once('SIGTERM', function() {
   display.Warn('Requested shutdown by host');
   emitter.emit('killall', 'SIGTERM');
@@ -73,10 +74,11 @@ program
   .action(function(args) {
 
     var command = this;
+    var parentOpts = command.parent.opts();
 
-    var envs = loadEnvs(program.env);
+    var envs = loadEnvs(parentOpts.env);
 
-    var proc = loadProc(program.procfile);
+    var proc = loadProc(parentOpts.procfile);
 
     if(!proc) { return; }
 
@@ -107,9 +109,9 @@ program
       startForward(command.forward, command.intercept, emitter);
     }
 
-    startProxies(reqs, proc, command, emitter, program.port || envs.PORT || process.env.PORT || 5000);
+    startProxies(reqs, proc, command, emitter, parentOpts.port || envs.PORT || process.env.PORT || 5000);
 
-    start(proc, reqs, envs, program.port || envs.PORT || process.env.PORT || 5000, emitter);
+    start(proc, reqs, envs, parentOpts.port || envs.PORT || process.env.PORT || 5000, emitter);
   });
 
 program
@@ -120,8 +122,9 @@ program
   .action(function(args) {
 
     var command = this;
+    var parentOpts = command.parent.opts();
 
-    var envs = loadEnvs(program.env);
+    var envs = loadEnvs(parentOpts.env);
 
     var callback = function(code) {
       process.exit(code);
@@ -158,10 +161,11 @@ program
   .action(function(procArgs) {
 
     var command = this;
+    var parentOpts = command.parent.opts();
 
-    var envs = loadEnvs(program.env);
+    var envs = loadEnvs(parentOpts.env);
 
-    var procs = loadProc(program.procfile);
+    var procs = loadProc(parentOpts.procfile);
 
     if(!procs) { return; }
 
@@ -178,7 +182,7 @@ program
         template    : command.template
     };
 
-    config.envfile = path.resolve(program.env);
+    config.envfile = path.resolve(parentOpts.env);
 
     var writeout;
     if(exporters[command.type]) {
@@ -202,7 +206,7 @@ program
       display.Warn(display.fmt("User %s Does Not Exist on System", config.user));
     }
 
-    var baseport = parseInt(program.port || envs.PORT || process.env.PORT || 5000);
+    var baseport = parseInt(parentOpts.port || envs.PORT || process.env.PORT || 5000);
     var baseport_i = 0;
     var baseport_j = 0;
     var envl = [];
